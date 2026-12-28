@@ -1,0 +1,192 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProjectEntries, getWritingEntries } from '../../utils/content';
+
+const projects = await getProjectEntries();
+const articles = await getWritingEntries();
+const articlesBySlug = new Map(articles.map((a) => [a.slug, a]));
+
+const renderedProjects = await Promise.all(
+  projects.map(async (project) => {
+    const { Content } = await render(project);
+    const linked = project.data.relatedArticles
+      .map((slug) => articlesBySlug.get(slug))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+    return { project, Content, linked };
+  }),
+);
+
+const counts = {
+  all: projects.length,
+  exploring: projects.filter((p) => p.data.status === 'exploring').length,
+  building: projects.filter((p) => p.data.status === 'building').length,
+  completed: projects.filter((p) => p.data.status === 'completed').length,
+  archived: projects.filter((p) => p.data.status === 'archived').length,
+};
+---
+
+<BaseLayout
+  title="Lab"
+  description="Engineering experiments, independent projects, prototypes, and research explorations."
+>
+  <section class="site-container pt-12 pb-8 sm:pt-16">
+    <header class="max-w-2xl border-b border-[var(--border)] pb-8">
+      <p class="eyebrow mb-3 text-[var(--accent)]">Experiments & Builds</p>
+      <h1 class="font-serif-editorial text-[clamp(2.2rem,4.5vw,3.1rem)] font-medium leading-[1.12] tracking-[-0.025em]">
+        Lab
+      </h1>
+      <p class="mt-3 text-[1.03rem] leading-[1.65] text-[var(--fg-muted)]">
+        A notebook of experiments, prototypes, small tools, and research explorations — built out of
+        curiosity rather than as a portfolio checklist.
+      </p>
+    </header>
+
+    <div
+      class="mt-7 flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-6"
+      role="group"
+      aria-label="Filter projects by status"
+    >
+      {(['all', 'exploring', 'building', 'completed', 'archived'] as const).map((status) => (
+        <button
+          type="button"
+          data-project-status={status}
+          class:list={[
+            'lab-filter cursor-pointer rounded-sm border px-2.5 py-1 font-mono-meta text-[0.75rem] capitalize transition-colors',
+            status === 'all'
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+              : 'border-[var(--border)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]',
+          ]}
+        >
+          {status} ({counts[status]})
+        </button>
+      ))}
+    </div>
+
+    {renderedProjects.length > 0 ? (
+      <div class="mt-4 divide-y divide-[var(--border)]" id="lab-list">
+        {renderedProjects.map(({ project, Content, linked }) => (
+          <article class="py-8" data-project-item data-status={project.data.status}>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between">
+              <div class="flex flex-wrap items-center gap-3">
+                <h2 class="font-serif-editorial text-[1.6rem] font-medium leading-[1.2] tracking-[-0.015em]">
+                  {project.data.name}
+                </h2>
+                {project.data.draft && (
+                  <span class="rounded-sm border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono-meta text-[0.65rem] uppercase tracking-[0.08em] text-[var(--accent)]">
+                    Draft
+                  </span>
+                )}
+              </div>
+
+              <span class="font-mono-meta text-[0.74rem] uppercase tracking-[0.1em] text-[var(--accent)]">
+                {project.data.status}
+              </span>
+            </div>
+
+            <p class="mt-2.5 max-w-[66ch] text-[0.98rem] leading-[1.68] text-[var(--fg-muted)]">
+              {project.data.description}
+            </p>
+
+            {project.body && project.body.trim().length > 0 && (
+              <div class="prose-editorial mt-4 text-[0.95rem]">
+                <Content />
+              </div>
+            )}
+
+            <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {project.data.technologies.length > 0 && (
+                <div class="flex flex-wrap gap-2 font-mono-meta text-[0.72rem] text-[var(--fg-faint)]">
+                  {project.data.technologies.map((tech) => (
+                    <span class="rounded-sm border border-[var(--border)] px-2 py-0.5">{tech}</span>
+                  ))}
+                </div>
+              )}
+
+              <div class="flex flex-wrap items-center gap-4 font-mono-meta text-[0.76rem]">
+                {project.data.repository && (
+                  <a
+                    href={project.data.repository}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="editorial-link text-[var(--fg)]"
+                  >
+                    Repository ↗
+                  </a>
+                )}
+                {project.data.demo && (
+                  <a
+                    href={project.data.demo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="editorial-link text-[var(--fg)]"
+                  >
+                    Demo ↗
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {linked.length > 0 && (
+              <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--fg-muted)]">
+                <span class="font-mono-meta text-[0.72rem] uppercase tracking-[0.1em] text-[var(--fg-faint)]">
+                  Related writing
+                </span>
+                {linked.map((art) => (
+                  <a href={art.url} class="editorial-link">
+                    {art.entry.data.title}
+                  </a>
+                ))}
+              </div>
+            )}
+          </article>
+        ))}
+        <p id="lab-empty" class="hidden py-10 text-sm text-[var(--fg-muted)]">
+          No projects with this status yet.
+        </p>
+      </div>
+    ) : (
+      <div class="py-14">
+        <p class="font-serif-editorial text-2xl text-[var(--fg)]">
+          No active lab logs published yet.
+        </p>
+        <p class="mt-2.5 max-w-[58ch] text-[0.96rem] leading-[1.68] text-[var(--fg-muted)]">
+          Engineering experiments, prototypes, and research logs will appear here as they move out
+          of draft. Add one with <code>npm run new:project -- "Experiment Name"</code>.
+        </p>
+      </div>
+    )}
+  </section>
+
+  <script>
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-project-status]'),
+    );
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-project-item]'));
+    const emptyEl = document.getElementById('lab-empty');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const status = btn.dataset.projectStatus || 'all';
+        let visible = 0;
+
+        items.forEach((item) => {
+          const show = status === 'all' || item.dataset.status === status;
+          item.classList.toggle('hidden', !show);
+          if (show) visible += 1;
+        });
+
+        emptyEl?.classList.toggle('hidden', visible > 0);
+
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('border-[var(--accent)]', active);
+          b.classList.toggle('bg-[var(--accent-soft)]', active);
+          b.classList.toggle('text-[var(--accent)]', active);
+          b.classList.toggle('border-[var(--border)]', !active);
+          b.classList.toggle('text-[var(--fg-muted)]', !active);
+        });
+      });
+    });
+  </script>
+</BaseLayout>

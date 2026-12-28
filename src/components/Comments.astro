@@ -1,0 +1,60 @@
+---
+import { SITE, isCommentsConfigured } from '../config/site';
+
+const configured = isCommentsConfigured();
+const c = SITE.comments;
+---
+
+{configured && (
+  <section class="no-print mt-16 border-t border-[var(--border)] pt-10" aria-label="Comments">
+    <h2 class="font-serif-editorial mb-4 text-2xl font-medium tracking-[-0.015em]">Discussion</h2>
+    <div
+      id="giscus-container"
+      data-repo={c.repo}
+      data-repo-id={c.repoId}
+      data-category={c.category}
+      data-category-id={c.categoryId}
+      data-mapping={c.mapping}
+      data-reactions-enabled={c.reactionsEnabled}
+      data-emit-metadata={c.emitMetadata}
+      data-input-position={c.inputPosition}
+      data-lang={c.lang}
+    />
+    <script is:inline>
+      (() => {
+        const container = document.getElementById('giscus-container');
+        if (!container) return;
+
+        const getTheme = () =>
+          document.documentElement.classList.contains('dark') ? 'dark_dimmed' : 'light';
+
+        const script = document.createElement('script');
+        script.src = 'https://giscus.app/client.js';
+        script.async = true;
+        script.crossOrigin = 'anonymous';
+        script.setAttribute('data-repo', container.dataset.repo || '');
+        script.setAttribute('data-repo-id', container.dataset.repoId || '');
+        script.setAttribute('data-category', container.dataset.category || '');
+        script.setAttribute('data-category-id', container.dataset.categoryId || '');
+        script.setAttribute('data-mapping', container.dataset.mapping || 'pathname');
+        script.setAttribute('data-strict', '0');
+        script.setAttribute('data-reactions-enabled', container.dataset.reactionsEnabled || '0');
+        script.setAttribute('data-emit-metadata', container.dataset.emitMetadata || '0');
+        script.setAttribute('data-input-position', container.dataset.inputPosition || 'top');
+        script.setAttribute('data-theme', getTheme());
+        script.setAttribute('data-lang', container.dataset.lang || 'en');
+        script.setAttribute('data-loading', 'lazy');
+        container.appendChild(script);
+
+        window.addEventListener('themechange', () => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe || !iframe.contentWindow) return;
+          iframe.contentWindow.postMessage(
+            { giscus: { setConfig: { theme: getTheme() } } },
+            'https://giscus.app',
+          );
+        });
+      })();
+    </script>
+  </section>
+)}

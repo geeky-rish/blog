@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page not found"
+  description="The page you requested could not be found."
+  noindex={true}
+>
+  <section class="site-container pt-20 pb-16 sm:pt-28">
+    <div class="max-w-xl">
+      <p class="eyebrow mb-4 text-[var(--accent)]">404</p>
+      <h1 class="font-serif-editorial text-[clamp(2.2rem,5vw,3.3rem)] font-medium leading-[1.12] tracking-[-0.025em]">
+        This page wandered off the map.
+      </h1>
+      <p class="mt-4 text-[1.02rem] leading-[1.68] text-[var(--fg-muted)]">
+        The link may have moved, or the draft may not be published yet. You can head back home,
+        browse the archive, or search the site.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center gap-6 text-[0.95rem]">
+        <a href="/" class="editorial-link font-medium decoration-[var(--accent)]">
+          ← Back home
+        </a>
+        <a href="/writing/" class="editorial-link text-[var(--fg-muted)]">
+          Writing
+        </a>
+        <a href="/search/" class="editorial-link text-[var(--fg-muted)]">
+          Search
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

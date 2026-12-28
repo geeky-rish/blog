@@ -1,0 +1,258 @@
+---
+import { SITE } from '../config/site';
+
+const pathname = Astro.url.pathname;
+
+function isActive(href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(href);
+}
+---
+
+<header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur-[2px]">
+  <div class="site-container flex h-16 items-center justify-between gap-4">
+    <a
+      href="/"
+      class="font-serif-editorial text-[1.22rem] font-medium tracking-[-0.02em] whitespace-nowrap text-[var(--fg)] transition-colors hover:text-[var(--accent)] sm:text-[1.38rem]"
+      aria-label={`${SITE.name} — Home`}
+    >
+      {SITE.wordmark}
+    </a>
+
+    <nav aria-label="Primary" class="hidden items-center gap-6 md:flex">
+      {SITE.navigation.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'relative text-[0.9rem] transition-colors',
+              active
+                ? 'font-medium text-[var(--fg)]'
+                : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
+            ]}
+          >
+            {item.label}
+            {active && (
+              <span
+                aria-hidden="true"
+                class="absolute right-0 -bottom-[21px] left-0 h-[2px] bg-[var(--accent)]"
+              />
+            )}
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <a
+        href="/search/"
+        aria-label="Search"
+        title="Search (or press /)"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-sm text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+      >
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+      </a>
+
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label="Toggle color theme"
+        title="Toggle light or dark theme"
+        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-sm text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+      >
+        <svg
+          class="theme-icon-sun hidden h-[17px] w-[17px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="theme-icon-moon h-[17px] w-[17px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        aria-label="Open menu"
+        aria-controls="mobile-menu"
+        aria-expanded="false"
+        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-sm text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)] md:hidden"
+      >
+        <svg
+          id="menu-icon-open"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16"></path>
+          <path d="M4 12h16"></path>
+          <path d="M4 17h16"></path>
+        </svg>
+        <svg
+          id="menu-icon-close"
+          class="hidden"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <nav
+    id="mobile-menu"
+    aria-label="Mobile navigation"
+    class="hidden border-t border-[var(--border)] bg-[var(--bg)] md:hidden"
+  >
+    <div class="site-container flex flex-col py-3">
+      {SITE.navigation.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'border-b border-[var(--border)] py-3 text-[0.98rem] last:border-b-0',
+              active
+                ? 'font-medium text-[var(--accent)]'
+                : 'text-[var(--fg)] hover:text-[var(--accent)]',
+            ]}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+      <a href="/search/" class="py-3 text-[0.98rem] text-[var(--fg-muted)] hover:text-[var(--fg)]">
+        Search
+      </a>
+    </div>
+  </nav>
+</header>
+
+<script is:inline>
+  (() => {
+    const STORAGE_KEY = 'rishii-theme';
+    const root = document.documentElement;
+
+    function syncThemeIcons() {
+      const isDark = root.classList.contains('dark');
+      document.querySelectorAll('.theme-icon-sun').forEach((el) => {
+        el.classList.toggle('hidden', !isDark);
+      });
+      document.querySelectorAll('.theme-icon-moon').forEach((el) => {
+        el.classList.toggle('hidden', isDark);
+      });
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+      });
+    }
+
+    syncThemeIcons();
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextDark = !root.classList.contains('dark');
+        root.classList.toggle('dark', nextDark);
+        try {
+          localStorage.setItem(STORAGE_KEY, nextDark ? 'dark' : 'light');
+        } catch {
+          // Storage may be unavailable in private browsing.
+        }
+        syncThemeIcons();
+        window.dispatchEvent(new CustomEvent('themechange', { detail: { isDark: nextDark } }));
+      });
+    });
+
+    const toggle = document.getElementById('mobile-menu-toggle');
+    const menu = document.getElementById('mobile-menu');
+    const iconOpen = document.getElementById('menu-icon-open');
+    const iconClose = document.getElementById('menu-icon-close');
+
+    function setMenuOpen(open) {
+      if (!toggle || !menu || !iconOpen || !iconClose) return;
+      menu.classList.toggle('hidden', !open);
+      iconOpen.classList.toggle('hidden', open);
+      iconClose.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    }
+
+    if (toggle && menu) {
+      toggle.addEventListener('click', () => {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        setMenuOpen(!expanded);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+          setMenuOpen(false);
+          toggle.focus();
+        }
+        if (
+          event.key === '/' &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey &&
+          document.activeElement &&
+          !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)
+        ) {
+          event.preventDefault();
+          window.location.href = '/search/';
+        }
+      });
+    }
+  })();
+</script>

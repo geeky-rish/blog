@@ -1,0 +1,104 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, formatISODate, getNoteEntries, type EnrichedNote } from '../../utils/content';
+
+export async function getStaticPaths() {
+  const notes = await getNoteEntries();
+  return notes.map((note) => ({
+    params: { slug: note.slug },
+    props: { note },
+  }));
+}
+
+interface Props {
+  note: EnrichedNote;
+}
+
+const { note } = Astro.props;
+const { Content } = await render(note.entry);
+const hasUpdate =
+  note.entry.data.updatedAt &&
+  formatISODate(note.entry.data.updatedAt) !== formatISODate(note.entry.data.createdAt);
+---
+
+<BaseLayout
+  title={note.entry.data.title}
+  description={
+    note.entry.data.description ?? `${note.entry.data.stage} note in the digital garden.`
+  }
+>
+  <article class="site-container pt-12 pb-8 sm:pt-16" data-pagefind-body>
+    <div class="reading-container">
+      <header class="mb-9 border-b border-[var(--border)] pb-7">
+        <div
+          class="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-meta text-[0.74rem] text-[var(--fg-faint)]"
+          data-pagefind-ignore
+        >
+          <a href="/notes/" class="editorial-link text-[var(--fg-muted)]">
+            ← Notes
+          </a>
+          <span aria-hidden="true">·</span>
+          <span class="uppercase tracking-[0.1em] text-[var(--accent)]">
+            {note.entry.data.stage}
+          </span>
+          {note.entry.data.draft && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span class="rounded-sm border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[0.66rem] uppercase tracking-[0.08em] text-[var(--accent)]">
+                Draft
+              </span>
+            </>
+          )}
+        </div>
+
+        <h1 class="font-serif-editorial text-[clamp(1.9rem,4vw,2.65rem)] font-medium leading-[1.16] tracking-[-0.02em]">
+          {note.entry.data.title}
+        </h1>
+
+        {note.entry.data.description && (
+          <p class="mt-3 text-[1.03rem] leading-[1.6] text-[var(--fg-muted)]">
+            {note.entry.data.description}
+          </p>
+        )}
+
+        <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-meta text-[0.76rem] text-[var(--fg-faint)]">
+          <span>
+            Created{' '}
+            <time datetime={formatISODate(note.entry.data.createdAt)}>
+              {formatDate(note.entry.data.createdAt)}
+            </time>
+          </span>
+          {hasUpdate && note.entry.data.updatedAt && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>
+                Updated{' '}
+                <time datetime={formatISODate(note.entry.data.updatedAt)}>
+                  {formatDate(note.entry.data.updatedAt)}
+                </time>
+              </span>
+            </>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{note.readingTimeText}</span>
+        </div>
+      </header>
+
+      <div class="prose-editorial">
+        <Content />
+      </div>
+
+      {note.entry.data.tags.length > 0 && (
+        <footer
+          class="mt-12 flex flex-wrap gap-2 border-t border-[var(--border)] pt-6 font-mono-meta text-[0.74rem] text-[var(--fg-faint)]"
+          data-pagefind-ignore
+        >
+          {note.entry.data.tags.map((tag) => (
+            <span class="rounded-sm border border-[var(--border)] px-2.5 py-1">#{tag}</span>
+          ))}
+        </footer>
+      )}
+    </div>
+  </article>
+</BaseLayout>

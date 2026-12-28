@@ -1,0 +1,157 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, formatISODate, getNoteEntries } from '../../utils/content';
+
+const notes = await getNoteEntries();
+const stageDescriptions = {
+  seedling: 'Early thoughts, questions, and rough observations.',
+  growing: 'Ideas taking shape with added context and connections.',
+  evergreen: 'Refined notes worth revisiting over time.',
+} as const;
+const counts = {
+  all: notes.length,
+  seedling: notes.filter((n) => n.entry.data.stage === 'seedling').length,
+  growing: notes.filter((n) => n.entry.data.stage === 'growing').length,
+  evergreen: notes.filter((n) => n.entry.data.stage === 'evergreen').length,
+};
+---
+
+<BaseLayout
+  title="Notes"
+  description="A lightweight digital garden of short-form observations, learning summaries, questions, and unfinished ideas."
+>
+  <section class="site-container pt-12 pb-8 sm:pt-16">
+    <header class="max-w-2xl border-b border-[var(--border)] pb-8">
+      <p class="eyebrow mb-3 text-[var(--accent)]">Digital Garden</p>
+      <h1 class="font-serif-editorial text-[clamp(2.2rem,4.5vw,3.1rem)] font-medium leading-[1.12] tracking-[-0.025em]">
+        Notes
+      </h1>
+      <p class="mt-3 text-[1.03rem] leading-[1.65] text-[var(--fg-muted)]">
+        Shorter than formal articles — observations, learning summaries, questions, discoveries, and
+        unfinished thoughts tended over time.
+      </p>
+    </header>
+
+    <div
+      class="mt-7 flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-6"
+      role="group"
+      aria-label="Filter notes by stage"
+    >
+      {(['all', 'seedling', 'growing', 'evergreen'] as const).map((stage) => (
+        <button
+          type="button"
+          data-note-stage={stage}
+          title={stage === 'all' ? 'Show all notes' : stageDescriptions[stage]}
+          class:list={[
+            'note-filter cursor-pointer rounded-sm border px-2.5 py-1 font-mono-meta text-[0.75rem] capitalize transition-colors',
+            stage === 'all'
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+              : 'border-[var(--border)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]',
+          ]}
+        >
+          {stage} ({counts[stage]})
+        </button>
+      ))}
+    </div>
+
+    {notes.length > 0 ? (
+      <div class="mt-4 divide-y divide-[var(--border)]" id="notes-list">
+        {notes.map((note) => (
+          <article class="py-6" data-note-item data-stage={note.entry.data.stage}>
+            <div class="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-meta text-[0.73rem] text-[var(--fg-faint)]">
+              <span class="uppercase tracking-[0.09em] text-[var(--accent)]">
+                {note.entry.data.stage}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Created{' '}
+                <time datetime={formatISODate(note.entry.data.createdAt)}>
+                  {formatDate(note.entry.data.createdAt, 'short')}
+                </time>
+              </span>
+              {note.entry.data.updatedAt &&
+                formatISODate(note.entry.data.updatedAt) !==
+                  formatISODate(note.entry.data.createdAt) && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      Updated{' '}
+                      <time datetime={formatISODate(note.entry.data.updatedAt)}>
+                        {formatDate(note.entry.data.updatedAt, 'short')}
+                      </time>
+                    </span>
+                  </>
+                )}
+              {note.entry.data.draft && (
+                <span class="rounded-sm border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[0.65rem] uppercase tracking-[0.08em] text-[var(--accent)]">
+                  Draft
+                </span>
+              )}
+            </div>
+
+            <h2 class="font-serif-editorial text-[1.45rem] font-medium leading-[1.26] tracking-[-0.015em]">
+              <a href={note.url} class="transition-colors hover:text-[var(--accent)]">
+                {note.entry.data.title}
+              </a>
+            </h2>
+
+            {note.entry.data.description && (
+              <p class="mt-2 max-w-[62ch] text-[0.95rem] leading-[1.65] text-[var(--fg-muted)]">
+                {note.entry.data.description}
+              </p>
+            )}
+
+            {note.entry.data.tags.length > 0 && (
+              <div class="mt-3 flex flex-wrap gap-2 font-mono-meta text-[0.72rem] text-[var(--fg-faint)]">
+                {note.entry.data.tags.map((tag) => (
+                  <span>#{tag}</span>
+                ))}
+              </div>
+            )}
+          </article>
+        ))}
+        <p id="notes-empty" class="hidden py-10 text-sm text-[var(--fg-muted)]">
+          No notes at this stage yet.
+        </p>
+      </div>
+    ) : (
+      <div class="py-14">
+        <p class="font-serif-editorial text-2xl text-[var(--fg)]">The garden is freshly planted.</p>
+        <p class="mt-2.5 max-w-[58ch] text-[0.96rem] leading-[1.68] text-[var(--fg-muted)]">
+          Short-form notes, observations, and evolving ideas will appear here as they are moved out
+          of draft. Add one anytime with <code>npm run new:note -- "Note Title"</code>.
+        </p>
+      </div>
+    )}
+  </section>
+
+  <script>
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-note-stage]'));
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-note-item]'));
+    const emptyEl = document.getElementById('notes-empty');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stage = btn.dataset.noteStage || 'all';
+        let visible = 0;
+
+        items.forEach((item) => {
+          const show = stage === 'all' || item.dataset.stage === stage;
+          item.classList.toggle('hidden', !show);
+          if (show) visible += 1;
+        });
+
+        emptyEl?.classList.toggle('hidden', visible > 0);
+
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('border-[var(--accent)]', active);
+          b.classList.toggle('bg-[var(--accent-soft)]', active);
+          b.classList.toggle('text-[var(--accent)]', active);
+          b.classList.toggle('border-[var(--border)]', !active);
+          b.classList.toggle('text-[var(--fg-muted)]', !active);
+        });
+      });
+    });
+  </script>
+</BaseLayout>

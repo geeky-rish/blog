@@ -1,0 +1,278 @@
+---
+import { getEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleRow from '../components/ArticleRow.astro';
+import { SECTIONS, SITE } from '../config/site';
+import { formatDate, formatISODate, getNoteEntries, getWritingEntries } from '../utils/content';
+
+const articles = await getWritingEntries();
+const notes = await getNoteEntries();
+const nowEntry = await getEntry('pages', 'now');
+
+const featured = articles
+  .filter((a) => a.entry.data.featured)
+  .slice(0, SITE.pagination.homeFeaturedCount);
+const latest = articles.slice(0, SITE.pagination.homeLatestCount);
+const recentNotes = notes.slice(0, SITE.pagination.homeNotesCount);
+
+// Extract a short, clean preview list from now.md ("Currently learning" / "Currently exploring")
+const nowBody = nowEntry?.body ?? '';
+const nowHighlights = nowBody
+  .split('\n')
+  .filter(
+    (line) =>
+      line.trim().startsWith('- ') &&
+      !line.includes('*(Update') &&
+      !line.includes('*(Add') &&
+      !line.includes('*(List'),
+  )
+  .slice(0, 3)
+  .map((line) => line.trim().slice(2).replace(/\*\*/g, '').replace(/`/g, ''));
+
+const hasPublishedOrVisibleContent = articles.length > 0;
+---
+
+<BaseLayout>
+  <!-- Editorial Hero (compact, understated, not full viewport) -->
+  <section class="site-container pt-14 pb-12 sm:pt-20 sm:pb-16">
+    <div class="max-w-2xl">
+      <p class="eyebrow mb-4 text-[var(--accent)]">{SITE.heroLabel}</p>
+      <h1 class="font-serif-editorial text-[clamp(2.45rem,5.8vw,3.95rem)] font-medium leading-[1.09] tracking-[-0.03em] text-[var(--fg)]">
+        {SITE.heroHeadingLines.map((line, i) => (
+          <>
+            {i > 0 && <br />}
+            {line}
+          </>
+        ))}
+      </h1>
+      <p class="mt-5 max-w-[54ch] text-[1.05rem] leading-[1.68] text-[var(--fg-muted)] sm:text-[1.12rem]">
+        {SITE.heroSupporting}
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[0.94rem]">
+        <a
+          href="/writing/"
+          class="editorial-link font-medium text-[var(--fg)] decoration-[var(--accent)]"
+        >
+          Explore writing →
+        </a>
+        <a href="/about/" class="editorial-link text-[var(--fg-muted)]">
+          About me
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Topic index strip (shows open tech & non-tech nature of the publication) -->
+  <section class="site-container" aria-label="Topics">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-[var(--border)] py-3.5 font-mono-meta text-[0.76rem]">
+      <span class="uppercase tracking-[0.12em] text-[var(--fg-faint)]">Topics</span>
+      {SECTIONS.map((section) => (
+        <a
+          href={`/${section.slug}/`}
+          class="text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+        >
+          /{section.slug}
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Featured writing (only rendered when featured articles exist) -->
+  {featured.length > 0 && (
+    <section class="site-container pt-14" aria-labelledby="featured-heading">
+      <div class="mb-4 flex items-baseline justify-between gap-4 border-b border-[var(--border-strong)] pb-3">
+        <h2
+          id="featured-heading"
+          class="font-mono-meta text-[0.76rem] uppercase tracking-[0.14em] text-[var(--fg-faint)]"
+        >
+          Featured writing
+        </h2>
+        <a
+          href="/writing/"
+          class="editorial-link font-mono-meta text-[0.75rem] text-[var(--fg-muted)]"
+        >
+          Archive →
+        </a>
+      </div>
+      <div>
+        {featured.map((article) => (
+          <ArticleRow article={article} showCover={true} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- Latest writing -->
+  <section class="site-container pt-14" aria-labelledby="latest-heading">
+    <div class="mb-4 flex items-baseline justify-between gap-4 border-b border-[var(--border-strong)] pb-3">
+      <h2
+        id="latest-heading"
+        class="font-mono-meta text-[0.76rem] uppercase tracking-[0.14em] text-[var(--fg-faint)]"
+      >
+        Latest writing
+      </h2>
+      <a
+        href="/writing/"
+        class="editorial-link font-mono-meta text-[0.75rem] text-[var(--fg-muted)]"
+      >
+        View all →
+      </a>
+    </div>
+
+    {hasPublishedOrVisibleContent ? (
+      <div>
+        {latest.map((article) => (
+          <ArticleRow article={article} showCover={true} />
+        ))}
+      </div>
+    ) : (
+      <div class="border-b border-[var(--border)] py-10">
+        <p class="font-serif-editorial text-[1.4rem] leading-[1.35] text-[var(--fg)]">
+          The first essays are still on the desk.
+        </p>
+        <p class="mt-2.5 max-w-[58ch] text-[0.96rem] leading-[1.68] text-[var(--fg-muted)]">
+          This independent publication is live and ready for long-form writing across{' '}
+          <a href="/tech/" class="editorial-link">
+            tech
+          </a>
+          ,{' '}
+          <a href="/research/" class="editorial-link">
+            research
+          </a>
+          ,{' '}
+          <a href="/travel/" class="editorial-link">
+            travel
+          </a>
+          ,{' '}
+          <a href="/experiences/" class="editorial-link">
+            experiences
+          </a>
+          , and{' '}
+          <a href="/perspectives/" class="editorial-link">
+            perspectives
+          </a>
+          . Subscribe via{' '}
+          <a href="/rss.xml" class="editorial-link">
+            RSS
+          </a>{' '}
+          to read new pieces as they are published.
+        </p>
+      </div>
+    )}
+  </section>
+
+  <!-- Two-column quiet band: Field Notes + Currently Exploring (/now preview) -->
+  <section class="site-container pt-16">
+    <div class="grid gap-14 md:grid-cols-12 md:gap-12">
+      <!-- Field Notes -->
+      <div class="md:col-span-7" aria-labelledby="notes-heading">
+        <div class="mb-4 flex items-baseline justify-between gap-4 border-b border-[var(--border-strong)] pb-3">
+          <h2
+            id="notes-heading"
+            class="font-mono-meta text-[0.76rem] uppercase tracking-[0.14em] text-[var(--fg-faint)]"
+          >
+            Field notes
+          </h2>
+          <a
+            href="/notes/"
+            class="editorial-link font-mono-meta text-[0.75rem] text-[var(--fg-muted)]"
+          >
+            All notes →
+          </a>
+        </div>
+
+        {recentNotes.length > 0 ? (
+          <ul class="divide-y divide-[var(--border)]">
+            {recentNotes.map((note) => (
+              <li class="py-4 first:pt-2">
+                <div class="mb-1 flex flex-wrap items-center gap-x-2 font-mono-meta text-[0.72rem] text-[var(--fg-faint)]">
+                  <span class="uppercase tracking-[0.09em] text-[var(--accent)]">
+                    {note.entry.data.stage}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <time
+                    datetime={formatISODate(note.entry.data.updatedAt ?? note.entry.data.createdAt)}
+                  >
+                    {formatDate(note.entry.data.updatedAt ?? note.entry.data.createdAt, 'short')}
+                  </time>
+                  {note.entry.data.draft && (
+                    <span class="rounded-sm border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[0.62rem] uppercase tracking-[0.08em] text-[var(--accent)]">
+                      Draft
+                    </span>
+                  )}
+                </div>
+                <a
+                  href={note.url}
+                  class="font-serif-editorial text-[1.22rem] leading-[1.3] text-[var(--fg)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {note.entry.data.title}
+                </a>
+                {note.entry.data.description && (
+                  <p class="mt-1 text-[0.9rem] leading-[1.6] text-[var(--fg-muted)]">
+                    {note.entry.data.description}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="py-4 text-[0.95rem] leading-[1.65] text-[var(--fg-muted)]">
+            Short observations, learning notes, and unfinished questions will collect in the{' '}
+            <a href="/notes/" class="editorial-link">
+              digital garden
+            </a>{' '}
+            as ideas grow.
+          </p>
+        )}
+      </div>
+
+      <!-- Currently Exploring (/now preview) -->
+      <aside class="md:col-span-5" aria-labelledby="now-heading">
+        <div class="mb-4 flex items-baseline justify-between gap-4 border-b border-[var(--border-strong)] pb-3">
+          <h2
+            id="now-heading"
+            class="font-mono-meta text-[0.76rem] uppercase tracking-[0.14em] text-[var(--fg-faint)]"
+          >
+            Currently exploring
+          </h2>
+          <a
+            href="/now/"
+            class="editorial-link font-mono-meta text-[0.75rem] text-[var(--fg-muted)]"
+          >
+            /now →
+          </a>
+        </div>
+
+        <div class="pt-2">
+          {nowHighlights.length > 0 ? (
+            <ul class="space-y-3 text-[0.94rem] leading-[1.6] text-[var(--fg-muted)]">
+              {nowHighlights.map((item) => (
+                <li class="flex gap-2.5">
+                  <span aria-hidden="true" class="mt-0.5 text-[var(--accent)]">
+                    —
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="text-[0.94rem] leading-[1.65] text-[var(--fg-muted)]">
+              A periodic snapshot of what I am learning, building, reading, and thinking about right
+              now.
+            </p>
+          )}
+
+          {nowEntry?.data.updatedAt && (
+            <p class="mt-5 font-mono-meta text-[0.73rem] text-[var(--fg-faint)]">
+              Updated{' '}
+              <time datetime={formatISODate(nowEntry.data.updatedAt)}>
+                {formatDate(nowEntry.data.updatedAt, 'monthYear')}
+              </time>
+            </p>
+          )}
+        </div>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>

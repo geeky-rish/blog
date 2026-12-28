@@ -1,0 +1,285 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleRow from '../../components/ArticleRow.astro';
+import { CATEGORIES, SECTIONS } from '../../config/site';
+import { getAllTags, getWritingEntries, groupArticlesByYear, slugify } from '../../utils/content';
+
+const articles = await getWritingEntries();
+const years = groupArticlesByYear(articles);
+const tags = getAllTags(articles);
+const featuredArticles = articles.filter((a) => a.entry.data.featured);
+---
+
+<BaseLayout
+  title="Writing"
+  description="Articles, essays, research, travel notes, and experiences — across technology and life."
+>
+  <section class="site-container pt-12 pb-8 sm:pt-16">
+    <header class="max-w-2xl border-b border-[var(--border)] pb-8">
+      <p class="eyebrow mb-3 text-[var(--accent)]">Archive</p>
+      <h1 class="font-serif-editorial text-[clamp(2.2rem,4.5vw,3.1rem)] font-medium leading-[1.12] tracking-[-0.025em]">
+        Writing
+      </h1>
+      <p class="mt-3 text-[1.03rem] leading-[1.65] text-[var(--fg-muted)]">
+        Long-form articles, technical notes, travel dispatches, and personal essays. Open to any
+        subject worth thinking carefully about.
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-meta text-[0.78rem]">
+        <a href="/search/" class="editorial-link text-[var(--fg)]">
+          Full-text search →
+        </a>
+        <a href="/rss.xml" class="editorial-link text-[var(--fg-muted)]">
+          RSS feed
+        </a>
+        <span class="text-[var(--fg-faint)]">
+          {articles.length} {articles.length === 1 ? 'article' : 'articles'}
+        </span>
+      </div>
+    </header>
+
+    <!-- Topic / Section URLs -->
+    <div class="mt-7 flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-6">
+      <span class="mr-1 font-mono-meta text-[0.72rem] uppercase tracking-[0.12em] text-[var(--fg-faint)]">
+        Sections
+      </span>
+      <a
+        href="/writing/"
+        aria-current="page"
+        class="rounded-sm border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 font-mono-meta text-[0.75rem] text-[var(--accent)]"
+      >
+        All
+      </a>
+      {SECTIONS.map((section) => (
+        <a
+          href={`/${section.slug}/`}
+          class="rounded-sm border border-[var(--border)] px-2.5 py-1 font-mono-meta text-[0.75rem] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        >
+          {section.label}
+        </a>
+      ))}
+    </div>
+
+    <!-- Client-side category, tag, and featured filters -->
+    {articles.length > 0 && (
+      <div class="mt-6 space-y-4 border-b border-[var(--border)] pb-6">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by category">
+          <span class="mr-1 font-mono-meta text-[0.72rem] uppercase tracking-[0.12em] text-[var(--fg-faint)]">
+            Category
+          </span>
+          <button
+            type="button"
+            data-filter-category="all"
+            class="filter-chip cursor-pointer rounded-sm border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 font-mono-meta text-[0.74rem] text-[var(--accent)]"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            data-filter-featured="true"
+            class="filter-chip cursor-pointer rounded-sm border border-[var(--border)] px-2.5 py-1 font-mono-meta text-[0.74rem] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            Featured ({featuredArticles.length})
+          </button>
+          {CATEGORIES.map((category) => (
+            <button
+              type="button"
+              data-filter-category={category.slug}
+              class="filter-chip cursor-pointer rounded-sm border border-[var(--border)] px-2.5 py-1 font-mono-meta text-[0.74rem] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+
+        {tags.length > 0 && (
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by tag">
+            <span class="mr-1 font-mono-meta text-[0.72rem] uppercase tracking-[0.12em] text-[var(--fg-faint)]">
+              Tags
+            </span>
+            {tags.slice(0, 14).map((t) => (
+              <button
+                type="button"
+                data-filter-tag={t.slug}
+                class="tag-chip cursor-pointer rounded-sm border border-[var(--border)] px-2 py-0.5 font-mono-meta text-[0.72rem] text-[var(--fg-faint)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                #{t.tag}
+              </button>
+            ))}
+            <button
+              type="button"
+              id="reset-filters"
+              class="ml-2 hidden cursor-pointer font-mono-meta text-[0.72rem] text-[var(--accent)] underline"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+      </div>
+    )}
+
+    <!-- Chronological year-grouped article archive -->
+    {years.length > 0 ? (
+      <div class="mt-8 space-y-12" id="writing-list">
+        {years.map((group) => (
+          <section data-year-group={group.year} aria-labelledby={`year-${group.year}`}>
+            <h2
+              id={`year-${group.year}`}
+              class="font-serif-editorial mb-2 border-b border-[var(--border-strong)] pb-2 text-2xl font-medium text-[var(--fg)]"
+            >
+              {group.year}
+            </h2>
+            <div>
+              {group.articles.map((article) => (
+                <div
+                  data-article-item
+                  data-category={article.categorySlug}
+                  data-section={article.section}
+                  data-featured={article.entry.data.featured ? 'true' : 'false'}
+                  data-tags={article.entry.data.tags.map((t) => slugify(t)).join(',')}
+                >
+                  <ArticleRow article={article} showCover={true} />
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <div
+          id="writing-empty-filter"
+          class="hidden border-b border-[var(--border)] py-12 text-center"
+        >
+          <p class="font-serif-editorial text-2xl text-[var(--fg)]">No matching articles.</p>
+          <p class="mt-2 text-sm text-[var(--fg-muted)]">
+            Try a different category or tag, or search across the full site.
+          </p>
+        </div>
+      </div>
+    ) : (
+      <div class="py-14">
+        <p class="font-serif-editorial text-2xl text-[var(--fg)]">No published articles yet.</p>
+        <p class="mt-2.5 max-w-[58ch] text-[0.96rem] leading-[1.68] text-[var(--fg-muted)]">
+          Articles live as Markdown or MDX files under <code>src/content/writing/</code> and publish
+          automatically to clean topic URLs like <code>/tech/&lt;slug&gt;/</code> or{' '}
+          <code>/travel/&lt;slug&gt;/</code> once <code>draft: false</code> is set.
+        </p>
+      </div>
+    )}
+  </section>
+
+  <script>
+    const list = document.getElementById('writing-list');
+    if (list) {
+      const items = Array.from(list.querySelectorAll<HTMLElement>('[data-article-item]'));
+      const groups = Array.from(list.querySelectorAll<HTMLElement>('[data-year-group]'));
+      const emptyEl = document.getElementById('writing-empty-filter');
+      const resetBtn = document.getElementById('reset-filters');
+      const categoryBtns = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'),
+      );
+      const featuredBtn = document.querySelector<HTMLButtonElement>('[data-filter-featured]');
+      const tagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]'));
+
+      let activeCategory = 'all';
+      let activeTag = '';
+      let onlyFeatured = false;
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('category')) activeCategory = params.get('category') || 'all';
+      if (params.get('tag')) activeTag = params.get('tag') || '';
+      if (params.get('featured') === 'true') onlyFeatured = true;
+
+      const setActiveStyle = (el: HTMLElement, active: boolean) => {
+        el.classList.toggle('border-[var(--accent)]', active);
+        el.classList.toggle('bg-[var(--accent-soft)]', active);
+        el.classList.toggle('text-[var(--accent)]', active);
+        el.classList.toggle('border-[var(--border)]', !active);
+        el.classList.toggle(
+          'text-[var(--fg-muted)]',
+          !active && el.classList.contains('filter-chip'),
+        );
+        el.classList.toggle('text-[var(--fg-faint)]', !active && el.classList.contains('tag-chip'));
+      };
+
+      const applyFilters = () => {
+        let visibleCount = 0;
+
+        items.forEach((item) => {
+          const cat = item.dataset.category || '';
+          const featured = item.dataset.featured === 'true';
+          const itemTags = (item.dataset.tags || '').split(',').filter(Boolean);
+
+          const matchCategory = activeCategory === 'all' || cat === activeCategory;
+          const matchFeatured = !onlyFeatured || featured;
+          const matchTag = !activeTag || itemTags.includes(activeTag);
+
+          const show = matchCategory && matchFeatured && matchTag;
+          item.classList.toggle('hidden', !show);
+          if (show) visibleCount += 1;
+        });
+
+        groups.forEach((group) => {
+          const anyVisible = Array.from(
+            group.querySelectorAll<HTMLElement>('[data-article-item]'),
+          ).some((el) => !el.classList.contains('hidden'));
+          group.classList.toggle('hidden', !anyVisible);
+        });
+
+        emptyEl?.classList.toggle('hidden', visibleCount > 0);
+        resetBtn?.classList.toggle(
+          'hidden',
+          activeCategory === 'all' && !activeTag && !onlyFeatured,
+        );
+
+        categoryBtns.forEach((btn) => {
+          setActiveStyle(btn, btn.dataset.filterCategory === activeCategory && !onlyFeatured);
+        });
+        if (featuredBtn) {
+          setActiveStyle(featuredBtn, onlyFeatured);
+        }
+        tagBtns.forEach((btn) => {
+          setActiveStyle(btn, btn.dataset.filterTag === activeTag);
+        });
+
+        const nextParams = new URLSearchParams();
+        if (activeCategory !== 'all') nextParams.set('category', activeCategory);
+        if (activeTag) nextParams.set('tag', activeTag);
+        if (onlyFeatured) nextParams.set('featured', 'true');
+        const query = nextParams.toString();
+        const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+        window.history.replaceState(null, '', nextUrl);
+      };
+
+      categoryBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.filterCategory || 'all';
+          onlyFeatured = false;
+          applyFilters();
+        });
+      });
+
+      featuredBtn?.addEventListener('click', () => {
+        onlyFeatured = !onlyFeatured;
+        if (onlyFeatured) activeCategory = 'all';
+        applyFilters();
+      });
+
+      tagBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = btn.dataset.filterTag || '';
+          activeTag = activeTag === tag ? '' : tag;
+          applyFilters();
+        });
+      });
+
+      resetBtn?.addEventListener('click', () => {
+        activeCategory = 'all';
+        activeTag = '';
+        onlyFeatured = false;
+        applyFilters();
+      });
+
+      applyFilters();
+    }
+  </script>
+</BaseLayout>

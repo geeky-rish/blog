@@ -1,0 +1,82 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE, getConfiguredSocialLinks } from '../../config/site';
+
+const entry = await getEntry('pages', 'about');
+if (!entry) {
+  throw new Error('Missing required page content: src/content/pages/about.md');
+}
+const { Content } = await render(entry);
+const socialLinks = getConfiguredSocialLinks();
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.description}>
+  <article class="site-container pt-12 pb-8 sm:pt-16" data-pagefind-body>
+    <div class="reading-container">
+      <header class="mb-9 border-b border-[var(--border)] pb-7">
+        <p class="eyebrow mb-3 text-[var(--accent)]">{SITE.secondaryIdentity}</p>
+        <h1 class="font-serif-editorial text-[clamp(2.2rem,4.5vw,3.1rem)] font-medium leading-[1.12] tracking-[-0.025em]">
+          {SITE.name}
+        </h1>
+        <p class="mt-3 font-serif-editorial text-[1.22rem] italic text-[var(--fg-muted)]">
+          {SITE.tagline}
+        </p>
+      </header>
+
+      <div class="prose-editorial">
+        <Content />
+      </div>
+
+      <section
+        class="mt-12 border-t border-[var(--border)] pt-8"
+        aria-labelledby="elsewhere-heading"
+        data-pagefind-ignore
+      >
+        <h2
+          id="elsewhere-heading"
+          class="font-serif-editorial mb-4 text-2xl font-medium tracking-[-0.015em]"
+        >
+          Elsewhere on the internet
+        </h2>
+        <ul class="space-y-2.5 text-[0.96rem] text-[var(--fg-muted)]">
+          <li>
+            <a href="/rss.xml" class="editorial-link">
+              RSS Feed
+            </a>
+            <span class="ml-2 font-mono-meta text-[0.76rem] text-[var(--fg-faint)]">/rss.xml</span>
+          </li>
+          {socialLinks.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                target={link.external ? '_blank' : undefined}
+                rel={link.external ? 'noopener noreferrer me' : undefined}
+                class="editorial-link"
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+          {SITE.repoUrl && (
+            <li>
+              <a
+                href={SITE.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="editorial-link"
+              >
+                Website source
+              </a>
+            </li>
+          )}
+        </ul>
+        {socialLinks.length === 0 && (
+          <p class="mt-4 font-mono-meta text-[0.75rem] text-[var(--fg-faint)]">
+            Additional social profiles can be configured in <code>src/config/site.ts</code>.
+          </p>
+        )}
+      </section>
+    </div>
+  </article>
+</BaseLayout>

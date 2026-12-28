@@ -1,0 +1,73 @@
+---
+import { SITE, getConfiguredSocialLinks } from '../config/site';
+
+const socialLinks = getConfiguredSocialLinks();
+const year = new Date().getUTCFullYear();
+---
+
+<footer class="mt-20 border-t border-[var(--border)] bg-[var(--bg)]">
+  <div class="site-container py-12">
+    <div class="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-2">
+        <a
+          href="/"
+          class="font-serif-editorial text-2xl font-medium tracking-[-0.02em] text-[var(--fg)] transition-colors hover:text-[var(--accent)]"
+        >
+          {SITE.wordmark}
+        </a>
+        <p class="max-w-sm text-sm text-[var(--fg-muted)]">{SITE.footerNote}</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--fg-muted)]">
+        <a
+          href="/rss.xml"
+          class="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--accent)]"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 11a9 9 0 0 1 9 9"></path>
+            <path d="M4 4a16 16 0 0 1 16 16"></path>
+            <circle cx="5" cy="19" r="1"></circle>
+          </svg>
+          RSS
+        </a>
+        {socialLinks.map((link) => (
+          <a
+            href={link.href}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer me' : undefined}
+            class="transition-colors hover:text-[var(--accent)]"
+          >
+            {link.label}
+          </a>
+        ))}
+        {SITE.repoUrl && (
+          <a
+            href={SITE.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="transition-colors hover:text-[var(--accent)]"
+          >
+            Source
+          </a>
+        )}
+      </div>
+    </div>
+
+    <div class="mt-8 flex flex-col gap-2 border-t border-[var(--border)] pt-6 text-xs text-[var(--fg-faint)] sm:flex-row sm:items-center sm:justify-between">
+      <p class="font-mono-meta">
+        © {year} {SITE.name}. All rights reserved.
+      </p>
+      <p>Views expressed here are personal and represent no employer or institution.</p>
+    </div>
+  </div>
+</footer>

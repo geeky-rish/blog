@@ -1,0 +1,465 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import Comments from '../components/Comments.astro';
+import { SITE } from '../config/site';
+import { formatDate, formatISODate, slugify, type EnrichedArticle } from '../utils/content';
+
+interface Props {
+  article: EnrichedArticle;
+  headings: MarkdownHeading[];
+  previous?: EnrichedArticle | null;
+  next?: EnrichedArticle | null;
+  related: EnrichedArticle[];
+}
+
+const { article, headings, previous, next, related } = Astro.props;
+const { entry, section, sectionLabel, ogImageUrl, canonicalUrl, readingTimeText } = article;
+const authorName = entry.data.author ?? SITE.author.name;
+const hasUpdate =
+  entry.data.updatedAt &&
+  formatISODate(entry.data.updatedAt) !== formatISODate(entry.data.publishedAt);
+---
+
+<BaseLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  canonicalUrl={canonicalUrl}
+  ogImage={entry.data.coverImage ?? ogImageUrl}
+  ogImageAlt={entry.data.coverAlt ?? entry.data.title}
+  ogType="article"
+  article={{
+    publishedAt: entry.data.publishedAt,
+    updatedAt: entry.data.updatedAt,
+    author: authorName,
+    section,
+    category: entry.data.category,
+    tags: entry.data.tags,
+  }}
+>
+  <div id="reading-progress" aria-hidden="true">
+    <span id="reading-progress-bar"></span>
+  </div>
+
+  <article class="site-container pt-12 pb-8 sm:pt-16" data-pagefind-body>
+    <div class="reading-container">
+      <header class="mb-10 border-b border-[var(--border)] pb-8">
+        <div
+          class="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-meta text-[0.75rem] text-[var(--fg-faint)]"
+          data-pagefind-ignore
+        >
+          <a
+            href={`/${section}/`}
+            class="uppercase tracking-[0.12em] text-[var(--accent)] transition-opacity hover:opacity-80"
+          >
+            {sectionLabel}
+          </a>
+          <span aria-hidden="true">/</span>
+          <span>{entry.data.category}</span>
+          {entry.data.draft && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span class="rounded-sm border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[0.66rem] uppercase tracking-[0.08em] text-[var(--accent)]">
+                Draft Preview
+              </span>
+            </>
+          )}
+        </div>
+
+        <h1 class="font-serif-editorial text-[clamp(2.05rem,4.5vw,3.15rem)] font-medium leading-[1.14] tracking-[-0.025em] text-[var(--fg)] text-balance">
+          {entry.data.title}
+        </h1>
+
+        <p class="mt-4 text-[1.08rem] leading-[1.6] text-[var(--fg-muted)] sm:text-[1.15rem]">
+          {entry.data.description}
+        </p>
+
+        <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono-meta text-[0.78rem] text-[var(--fg-faint)]">
+          <span>{authorName}</span>
+          <span aria-hidden="true">·</span>
+          <time datetime={formatISODate(entry.data.publishedAt)}>
+            {formatDate(entry.data.publishedAt)}
+          </time>
+          {hasUpdate && entry.data.updatedAt && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>
+                Updated{' '}
+                <time datetime={formatISODate(entry.data.updatedAt)}>
+                  {formatDate(entry.data.updatedAt)}
+                </time>
+              </span>
+            </>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{readingTimeText}</span>
+        </div>
+      </header>
+
+      {entry.data.coverImage && (
+        <figure class="mb-10">
+          <img
+            src={entry.data.coverImage}
+            alt={entry.data.coverAlt ?? entry.data.title}
+            class="w-full rounded-[3px] border border-[var(--border)] object-cover"
+            loading="eager"
+            decoding="async"
+          />
+          {entry.data.coverAlt && (
+            <figcaption class="mt-2.5 font-mono-meta text-[0.76rem] text-[var(--fg-faint)]">
+              {entry.data.coverAlt}
+            </figcaption>
+          )}
+        </figure>
+      )}
+
+      <TableOfContents headings={headings} />
+
+      <div class="prose-editorial" id="article-body">
+        <slot />
+      </div>
+
+      <!-- Post metadata, tags, sharing, cross-publishing links -->
+      <footer class="no-print mt-14 border-t border-[var(--border)] pt-8" data-pagefind-ignore>
+        {entry.data.tags.length > 0 && (
+          <div class="mb-7 flex flex-wrap items-center gap-2">
+            <span class="mr-1 font-mono-meta text-[0.72rem] uppercase tracking-[0.1em] text-[var(--fg-faint)]">
+              Tags
+            </span>
+            {entry.data.tags.map((tag) => (
+              <a
+                href={`/writing/?tag=${encodeURIComponent(slugify(tag))}`}
+                class="rounded-sm border border-[var(--border)] px-2.5 py-1 font-mono-meta text-[0.74rem] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              id="copy-article-link"
+              data-url={canonicalUrl}
+              class="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-[var(--border-strong)] px-3 py-1.5 font-mono-meta text-[0.76rem] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <span>Copy link</span>
+            </button>
+
+            <button
+              type="button"
+              id="share-article-button"
+              data-title={entry.data.title}
+              data-text={entry.data.description}
+              data-url={canonicalUrl}
+              class="hidden cursor-pointer items-center gap-2 rounded-sm border border-[var(--border-strong)] px-3 py-1.5 font-mono-meta text-[0.76rem] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <path d="m8.59 13.51 6.83 3.98"></path>
+                <path d="m15.41 6.51-6.82 3.98"></path>
+              </svg>
+              <span>Share</span>
+            </button>
+          </div>
+
+          <a
+            href="/writing/"
+            class="editorial-link font-mono-meta text-[0.76rem] text-[var(--fg-muted)]"
+          >
+            All writing →
+          </a>
+        </div>
+
+        {entry.data.externalLinks.length > 0 && (
+          <div class="mt-7 border-t border-[var(--border)] pt-5 text-sm text-[var(--fg-muted)]">
+            <span class="mr-2 font-mono-meta text-[0.72rem] uppercase tracking-[0.1em] text-[var(--fg-faint)]">
+              Also on
+            </span>
+            {entry.data.externalLinks.map((ext, idx) => (
+              <>
+                {idx > 0 && <span class="mx-2 text-[var(--fg-faint)]">·</span>}
+                <a href={ext.url} target="_blank" rel="noopener noreferrer" class="editorial-link">
+                  {ext.platform}
+                </a>
+              </>
+            ))}
+          </div>
+        )}
+      </footer>
+
+      {(previous || next) && (
+        <nav
+          aria-label="Article pagination"
+          class="no-print mt-12 grid gap-6 border-t border-[var(--border)] pt-8 sm:grid-cols-2"
+          data-pagefind-ignore
+        >
+          <div>
+            {previous && (
+              <a href={previous.url} class="group block">
+                <span class="font-mono-meta text-[0.72rem] uppercase tracking-[0.1em] text-[var(--fg-faint)]">
+                  ← Previous
+                </span>
+                <p class="font-serif-editorial mt-1.5 text-[1.18rem] leading-[1.3] text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                  {previous.entry.data.title}
+                </p>
+              </a>
+            )}
+          </div>
+          <div class="sm:text-right">
+            {next && (
+              <a href={next.url} class="group block">
+                <span class="font-mono-meta text-[0.72rem] uppercase tracking-[0.1em] text-[var(--fg-faint)]">
+                  Next →
+                </span>
+                <p class="font-serif-editorial mt-1.5 text-[1.18rem] leading-[1.3] text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                  {next.entry.data.title}
+                </p>
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
+
+      {related.length > 0 && (
+        <section
+          class="no-print mt-14 border-t border-[var(--border)] pt-8"
+          aria-label="Related articles"
+          data-pagefind-ignore
+        >
+          <h2 class="font-serif-editorial mb-5 text-2xl font-medium tracking-[-0.015em]">
+            Related reading
+          </h2>
+          <ul class="divide-y divide-[var(--border)]">
+            {related.map((item) => (
+              <li class="py-4">
+                <a href={item.url} class="group block">
+                  <div class="mb-1 flex flex-wrap items-center gap-x-2 font-mono-meta text-[0.72rem] text-[var(--fg-faint)]">
+                    <span class="uppercase tracking-[0.08em] text-[var(--accent)]">
+                      {item.sectionLabel}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <time datetime={formatISODate(item.entry.data.publishedAt)}>
+                      {formatDate(item.entry.data.publishedAt, 'short')}
+                    </time>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.readingTimeText}</span>
+                  </div>
+                  <p class="font-serif-editorial text-[1.22rem] leading-[1.3] text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                    {item.entry.data.title}
+                  </p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Comments />
+    </div>
+  </article>
+
+  <script>
+    const articleBody = document.getElementById('article-body');
+    const progressBar = document.getElementById('reading-progress-bar');
+
+    // Reading progress indicator
+    if (articleBody && progressBar) {
+      let ticking = false;
+      const updateProgress = () => {
+        const rect = articleBody.getBoundingClientRect();
+        const total = Math.max(1, articleBody.offsetHeight - window.innerHeight * 0.6);
+        const passed = Math.min(total, Math.max(0, -rect.top + window.innerHeight * 0.15));
+        const ratio = Math.min(1, Math.max(0, passed / total));
+        progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        ticking = false;
+      };
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(updateProgress);
+          }
+        },
+        { passive: true },
+      );
+      updateProgress();
+    }
+
+    // Responsive table scrolling wrapper
+    if (articleBody) {
+      articleBody.querySelectorAll('table').forEach((table) => {
+        if (table.parentElement?.classList.contains('table-scroll')) return;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'table-scroll';
+        table.parentNode?.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+      });
+
+      // Enhance code blocks with language label & accessible copy button
+      articleBody.querySelectorAll('pre').forEach((pre) => {
+        const lang = pre.getAttribute('data-language') || '';
+        if (lang === 'mermaid') return;
+        if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+
+        const label = document.createElement('span');
+        label.textContent = lang || 'text';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'code-copy-button';
+        button.textContent = 'Copy';
+        button.setAttribute('aria-label', 'Copy code snippet');
+
+        button.addEventListener('click', async () => {
+          const code = pre.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(code);
+            button.textContent = 'Copied';
+            window.setTimeout(() => {
+              button.textContent = 'Copy';
+            }, 1800);
+          } catch {
+            button.textContent = 'Failed';
+            window.setTimeout(() => {
+              button.textContent = 'Copy';
+            }, 1800);
+          }
+        });
+
+        header.appendChild(label);
+        header.appendChild(button);
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(header);
+        wrapper.appendChild(pre);
+      });
+
+      // Safe Mermaid rendering loaded dynamically only when diagrams exist
+      const mermaidPres = Array.from(
+        articleBody.querySelectorAll('pre[data-language="mermaid"]'),
+      ) as HTMLPreElement[];
+
+      if (mermaidPres.length > 0) {
+        const sources = mermaidPres.map((pre) => {
+          const container = document.createElement('div');
+          container.className = 'mermaid-container';
+          const source = pre.textContent ?? '';
+          container.setAttribute('role', 'img');
+          container.setAttribute('aria-label', 'Diagram');
+          pre.parentNode?.insertBefore(container, pre);
+          container.appendChild(pre);
+          return { container, pre, source };
+        });
+
+        const renderAllMermaid = async () => {
+          try {
+            const { default: mermaid } = await import('mermaid');
+            const isDark = document.documentElement.classList.contains('dark');
+            mermaid.initialize({
+              startOnLoad: false,
+              securityLevel: 'strict',
+              theme: isDark ? 'dark' : 'neutral',
+              fontFamily: 'Inter Variable, Inter, sans-serif',
+            });
+
+            for (let i = 0; i < sources.length; i++) {
+              const item = sources[i];
+              if (!item) continue;
+              const id = `mermaid-diagram-${i}-${Date.now()}`;
+              const { svg } = await mermaid.render(id, item.source);
+              item.container.innerHTML = svg;
+            }
+          } catch {
+            // Keep the raw source <pre> visible as a safe fallback.
+            for (const item of sources) {
+              if (!item.container.contains(item.pre)) {
+                item.container.innerHTML = '';
+                item.container.appendChild(item.pre);
+              }
+            }
+          }
+        };
+
+        renderAllMermaid();
+        window.addEventListener('themechange', () => {
+          renderAllMermaid();
+        });
+      }
+    }
+
+    // Copy article link
+    const copyBtn = document.getElementById('copy-article-link');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const url = copyBtn.getAttribute('data-url') || window.location.href;
+        const textEl = copyBtn.querySelector('span');
+        try {
+          await navigator.clipboard.writeText(url);
+          if (textEl) textEl.textContent = 'Link copied';
+          window.setTimeout(() => {
+            if (textEl) textEl.textContent = 'Copy link';
+          }, 1800);
+        } catch {
+          if (textEl) textEl.textContent = 'Could not copy';
+          window.setTimeout(() => {
+            if (textEl) textEl.textContent = 'Copy link';
+          }, 1800);
+        }
+      });
+    }
+
+    // Optional native share button
+    const shareBtn = document.getElementById('share-article-button');
+    if (shareBtn && typeof navigator.share === 'function') {
+      shareBtn.classList.remove('hidden');
+      shareBtn.classList.add('inline-flex');
+      shareBtn.addEventListener('click', async () => {
+        try {
+          await navigator.share({
+            title: shareBtn.getAttribute('data-title') || document.title,
+            text: shareBtn.getAttribute('data-text') || '',
+            url: shareBtn.getAttribute('data-url') || window.location.href,
+          });
+        } catch {
+          // User cancelled share sheet.
+        }
+      });
+    }
+  </script>
+</BaseLayout>

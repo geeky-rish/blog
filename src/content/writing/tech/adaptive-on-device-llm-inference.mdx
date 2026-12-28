@@ -1,0 +1,87 @@
+---
+title: 'Sample: Adaptive On-Device LLM Inference'
+description: 'Draft template demonstrating MDX, syntax-highlighted code, mathematical notation, Mermaid diagrams, tables, callouts, and footnotes.'
+publishedAt: 2026-12-20
+updatedAt: 2026-12-24
+slug: 'adaptive-on-device-llm-inference'
+section: 'tech'
+category: 'Artificial Intelligence'
+tags: ['ai', 'inference', 'systems', 'sample']
+draft: true
+featured: true
+---
+
+import Callout from '../../../components/Callout.astro';
+
+<Callout title="Draft sample">
+  This is a **sample draft article** included to preview the reading experience (typography, table
+  of contents, code blocks, KaTeX math, Mermaid diagrams, tables, and footnotes). It is excluded
+  from production builds, RSS, sitemap, and search until `draft: false` is set.
+</Callout>
+
+## Why on-device matters
+
+Running language models locally shifts the design constraints from cloud throughput to memory bandwidth, thermal envelopes, and predictable tail latency.[^1]
+
+Even a modest model feels fast when the pipeline respects hardware limits instead of fighting them.
+
+> The best optimization is rarely a clever trick — it is removing work that never needed to happen in the first place.
+
+## Latency budget formulation
+
+A simple autoregressive decoding step can be approximated as the sum of memory-bound weight loading and compute-bound attention overhead:
+
+$$
+T_{\text{token}} \approx \frac{N_{\text{bytes}}}{B_{\text{mem}}} + \frac{2 \cdot L \cdot d \cdot s}{C_{\text{eff}}}
+$$
+
+Inline variables like $B_{\text{mem}}$ (effective memory bandwidth) and sequence length $s$ behave cleanly inside body copy too.
+
+## Request flow diagram
+
+```mermaid
+flowchart LR
+  Prompt[User Prompt] --> Router[Complexity Router]
+  Router -->|Simple| Small[Compact Local Model]
+  Router -->|Complex| Quant[Quantized Large Model]
+  Small --> Output[Streamed Output]
+  Quant --> Output
+```
+
+## Example scheduler sketch
+
+```typescript
+export interface InferenceBudget {
+  maxTokensPerSecond: number;
+  maxMemoryMb: number;
+  batteryMode: boolean;
+}
+
+export function selectQuantization(budget: InferenceBudget): 'q4' | 'q6' | 'q8' {
+  if (budget.batteryMode || budget.maxMemoryMb < 4096) {
+    return 'q4';
+  }
+  if (budget.maxMemoryMb < 8192) {
+    return 'q6';
+  }
+  return 'q8';
+}
+```
+
+## Illustrative comparison table
+
+| Profile | Memory Footprint | Typical Trade-off | Best Fit |
+| --- | --- | --- | --- |
+| 4-bit quantized | Lowest | Slight quality drop on nuanced reasoning | Constrained devices, drafts |
+| 6-bit quantized | Moderate | Balanced recall and speed | General local workflows |
+| 8-bit quantized | Higher | Closer to full precision, higher bandwidth need | Evaluation & reference runs |
+
+### Next steps for a real article
+
+When you replace this template with your own research or notes:
+
+1. Verify every measurement and cite exact hardware/software conditions.
+2. Update `publishedAt`, `description`, and `tags` in frontmatter.
+3. Flip `draft: false` only when ready to publish.
+
+[^1]: Illustrative sample footnote — replace with genuine references and primary sources when publishing.

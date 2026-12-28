@@ -1,0 +1,162 @@
+---
+import { SITE, absoluteUrl, getConfiguredSocialLinks } from '../config/site';
+
+interface ArticleMeta {
+  publishedAt: Date;
+  updatedAt?: Date;
+  author: string;
+  section: string;
+  category: string;
+  tags: string[];
+}
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  article?: ArticleMeta;
+}
+
+const {
+  title,
+  description = SITE.description,
+  canonicalUrl,
+  ogImage = '/og/default.png',
+  ogImageAlt = `${SITE.name} — ${SITE.tagline}`,
+  ogType = 'website',
+  noindex = false,
+  article,
+} = Astro.props;
+
+const pageTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.tagline}`;
+const resolvedCanonical = canonicalUrl ?? new URL(Astro.url.pathname, SITE.url).toString();
+const resolvedOgImage = ogImage.startsWith('http') ? ogImage : absoluteUrl(ogImage);
+const sameAs = getConfiguredSocialLinks()
+  .filter((link) => link.external)
+  .map((link) => link.href);
+
+const structuredData: Record<string, unknown>[] = [];
+
+if (article) {
+  structuredData.push({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: title ?? SITE.name,
+    description,
+    url: resolvedCanonical,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': resolvedCanonical,
+    },
+    datePublished: article.publishedAt.toISOString(),
+    dateModified: (article.updatedAt ?? article.publishedAt).toISOString(),
+    articleSection: article.category,
+    keywords: article.tags.join(', '),
+    image: resolvedOgImage,
+    author: {
+      '@type': 'Person',
+      name: article.author,
+      url: SITE.author.url,
+    },
+    publisher: {
+      '@type': 'Person',
+      name: SITE.name,
+      url: SITE.url,
+    },
+  });
+} else {
+  structuredData.push({
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE.name,
+    alternateName: SITE.domain,
+    url: `${SITE.url}/`,
+    description: SITE.description,
+    inLanguage: SITE.lang,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE.url}/search/?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  });
+
+  structuredData.push({
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: SITE.name,
+    url: SITE.author.url,
+    description: SITE.description,
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+  });
+}
+
+const analyticsEnabled =
+  SITE.analytics.enabled &&
+  Boolean(SITE.analytics.src) &&
+  (SITE.analytics.provider === 'plausible' || SITE.analytics.provider === 'umami');
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{pageTitle}</title>
+<meta name="description" content={description} />
+<meta name="author" content={article?.author ?? SITE.name} />
+<link rel="canonical" href={resolvedCanonical} />
+{noindex && <meta name="robots" content="noindex, follow" />}
+
+<!-- Icons & Feeds -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="alternate" type="application/rss+xml" title={`${SITE.name} — RSS`} href="/rss.xml" />
+<link rel="sitemap" href="/sitemap-index.xml" />
+<meta name="generator" content={Astro.generator} />
+
+<!-- Theme colors -->
+<meta name="theme-color" content={SITE.theme.lightBg} media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content={SITE.theme.darkBg} media="(prefers-color-scheme: dark)" />
+
+<!-- Open Graph -->
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:title" content={title ?? `${SITE.name} — ${SITE.tagline}`} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={ogType} />
+<meta property="og:url" content={resolvedCanonical} />
+<meta property="og:locale" content={SITE.locale.replace('-', '_')} />
+<meta property="og:image" content={resolvedOgImage} />
+<meta property="og:image:alt" content={ogImageAlt} />
+
+{article && (
+  <>
+    <meta property="article:published_time" content={article.publishedAt.toISOString()} />
+    {article.updatedAt && (
+      <meta property="article:modified_time" content={article.updatedAt.toISOString()} />
+    )}
+    <meta property="article:section" content={article.category} />
+    {article.tags.map((tag) => (
+      <meta property="article:tag" content={tag} />
+    ))}
+  </>
+)}
+
+<!-- Twitter / X Cards -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title ?? `${SITE.name} — ${SITE.tagline}`} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={resolvedOgImage} />
+<meta name="twitter:image:alt" content={ogImageAlt} />
+
+<!-- Structured Data -->
+{structuredData.map((schema) => (
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+))}
+
+<!-- Optional privacy-friendly analytics (disabled unless configured) -->
+{analyticsEnabled && SITE.analytics.provider === 'plausible' && (
+  <script defer data-domain={SITE.analytics.domain} src={SITE.analytics.src} />
+)}
+{analyticsEnabled && SITE.analytics.provider === 'umami' && (
+  <script defer data-website-id={SITE.analytics.websiteId} src={SITE.analytics.src} />
+)}

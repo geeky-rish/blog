@@ -1,0 +1,49 @@
+---
+import { render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import { getRelatedArticles, getWritingEntries, type EnrichedArticle } from '../../utils/content';
+
+export async function getStaticPaths() {
+  const articles = await getWritingEntries();
+
+  return articles.map((article, index) => {
+    // Articles are sorted newest-first: previous = older, next = newer.
+    const previous = index < articles.length - 1 ? articles[index + 1] : null;
+    const next = index > 0 ? articles[index - 1] : null;
+    const related = getRelatedArticles(article, articles, 3);
+
+    return {
+      params: {
+        section: article.section,
+        slug: article.slug,
+      },
+      props: {
+        article,
+        previous,
+        next,
+        related,
+      },
+    };
+  });
+}
+
+interface Props {
+  article: EnrichedArticle;
+  previous: EnrichedArticle | null;
+  next: EnrichedArticle | null;
+  related: EnrichedArticle[];
+}
+
+const { article, previous, next, related } = Astro.props;
+const { Content, headings } = await render(article.entry);
+---
+
+<ArticleLayout
+  article={article}
+  headings={headings}
+  previous={previous}
+  next={next}
+  related={related}
+>
+  <Content />
+</ArticleLayout>
